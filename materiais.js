@@ -19,7 +19,7 @@ const TAMANHO_CHUNK=700*1024; // ~700 mil caracteres por pedaço (seguro para o 
 function renderMateriais(){
   const el=document.getElementById('sec-mat');
   if(!el)return;
-  const turmas=gTurmas();
+  const turmas=gTurmasTodas();
   const opts=turmas.length
     ?turmas.map(t=>`<option value="${t.nome}">${t.nome}</option>`).join('')
     :[...new Set(dBol.map(b=>b.tr).filter(Boolean))].map(t=>`<option value="${t}">${t}</option>`).join('');

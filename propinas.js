@@ -10,7 +10,7 @@ function sPropinas(p){localStorage.setItem('cpa_propinas',JSON.stringify(p))}
 function renderPropinas(){
   const el=document.getElementById('sec-propinas');
   if(!el)return;
-  const turmas=gTurmas();
+  const turmas=gTurmasTodas();
   const opts=turmas.length
     ?turmas.map(t=>`<option value="${t.nome}">${t.nome}</option>`).join('')
     :[...new Set(dBol.map(b=>b.tr).filter(Boolean))].map(t=>`<option value="${t}">${t}</option>`).join('');

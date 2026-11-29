@@ -10,6 +10,15 @@ function sEscola(e){localStorage.setItem('cpa_escola',JSON.stringify(e))}
 
 // ── TURMAS (armazenamento) ──
 function gTurmas(){return JSON.parse(localStorage.getItem('cpa_turmas')||'[]')}
+// Turmas registadas + turmas que existem nos alunos (ex: criadas só pelo Boletim)
+function gTurmasTodas(){
+  const lista=gTurmas().slice();
+  const nomes=new Set(lista.map(t=>t.nome));
+  if(typeof dBol!=='undefined')dBol.forEach(b=>{
+    if(b.tr&&!nomes.has(b.tr)){nomes.add(b.tr);lista.push({id:'a_'+b.tr,nome:b.tr,classe:b.cl||'',turno:b.tn||'',an:b.an||'',disciplinas:[]});}
+  });
+  return lista.sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'}));
+}
 function sTurmas(t){localStorage.setItem('cpa_turmas',JSON.stringify(t))}
 
 // ── RENDER: SECÇÃO ESCOLA ──

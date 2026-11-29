@@ -40,6 +40,7 @@ function renderDuplicados(){
   <div class="card"><div class="ct">🔍 Detector de Alunos Duplicados</div>
     <div style="font-size:.72rem;color:var(--mu);margin-bottom:10px">Procura, dentro de cada turma, nomes muito parecidos que provavelmente são o mesmo aluno lançado duas vezes (por engano de digitação, acentos ou espaços).</div>
     <button class="btn bs" style="width:100%" onclick="procurarDuplicados()">🔍 Procurar Alunos Duplicados</button>
+    <button class="btn bc" style="width:100%;margin-top:9px" onclick="juntarIdenticosAuto()">⚡ Juntar Automaticamente Todos os Nomes Idênticos</button>
     <div id="dupResultado" style="margin-top:11px"></div>
   </div>
   <div class="card"><div class="ct">🏷️ Detector de Turmas Duplicadas</div>
@@ -179,4 +180,44 @@ function juntarDuplicados(manterId,removerId){
     toast('Registos fundidos com sucesso!','success');
     procurarDuplicados();
   },'🔗','Juntar Registos Duplicados','🔗 Juntar','bc');
+}
+
+
+// Junta de uma só vez todos os alunos com o MESMO nome na MESMA turma.
+// Fica o registo com mais notas (e, em empate, o mais recente); as notas
+// em falta são completadas com as dos outros, que são removidos (também na nuvem).
+function juntarIdenticosAuto(){
+  const grupos={};
+  dBol.forEach(b=>{if(!b.tr)return;const k=b.tr+'|'+normalizarNome(b.nm);(grupos[k]=grupos[k]||[]).push(b);});
+  const repetidos=Object.values(grupos).filter(g=>g.length>1);
+  const aRemover=repetidos.reduce((s,g)=>s+g.length-1,0);
+  if(!aRemover){toast('Não há nomes idênticos na mesma turma.','info');return}
+  cfm(`Foram encontrados ${repetidos.length} aluno(s) repetidos (${aRemover} registos a mais). Vai ficar um só registo por aluno, com as notas completadas. Continuar?`,()=>{
+    const ids=[];
+    const pontos=x=>Object.values(x.notas||{}).filter(n=>n.t1||n.t2||n.t3).length;
+    repetidos.forEach(g=>{
+      g.sort((a,b)=>pontos(b)-pontos(a)||b.id-a.id);
+      const manter=g[0];
+      manter.notas=manter.notas||{};
+      g.slice(1).forEach(r=>{
+        Object.entries(r.notas||{}).forEach(([disc,n])=>{
+          const m=manter.notas[disc];
+          if(!m||(!m.t1&&!m.t2&&!m.t3))manter.notas[disc]=n;
+        });
+        ['mt','encEmail','alunoPin'].forEach(c=>{if(!manter[c]&&r[c])manter[c]=r[c];});
+        ids.push(r.id);
+      });
+      let sm=0,qt=0;
+      Object.values(manter.notas).forEach(n=>{const vs=[n.t1,n.t2,n.t3].filter(v=>v>0);if(vs.length){n.media=vs.reduce((s,v)=>s+v,0)/vs.length;sm+=n.media;qt++;}});
+      manter.mg=qt>0?sm/qt:0;manter.apv=manter.mg>=10;
+    });
+    const set=new Set(ids);
+    dBol=dBol.filter(x=>!set.has(x.id));
+    saveBolDB();
+    if(typeof apagarAlunosFirebase==='function')apagarAlunosFirebase('bol',ids);
+    if(typeof renderBh==='function')renderBh();
+    logAct('Alunos idênticos fundidos automaticamente',aRemover+' registos');
+    toast(aRemover+' registos repetidos removidos!','success');
+    procurarDuplicados();
+  },'⚡','Juntar Idênticos','⚡ Juntar Todos','bc');
 }

@@ -10,7 +10,7 @@ let gPautaChart=null;
 function renderPauta(){
   const el=document.getElementById('sec-pauta');
   if(!el)return;
-  const turmas=gTurmas();
+  const turmas=gTurmasTodas();
   const turmasOpts=turmas.length
     ? turmas.map(t=>`<option value="${t.nome}" data-cl="${t.classe||''}">${t.nome}</option>`).join('')
     : [...new Set(dBol.map(b=>b.tr).filter(Boolean))].map(t=>`<option value="${t}">${t}</option>`).join('');
@@ -193,7 +193,7 @@ function salvarPauta(){
   let count=0;
   rows.forEach(tr=>{
     const nm=tr.dataset.nome;
-    let idx=dBol.findIndex(x=>x.nm.toLowerCase()===nm.toLowerCase()&&x.tr===turma);
+    let idx=dBol.findIndex(x=>x.nm.trim().toLowerCase()===nm.trim().toLowerCase()&&x.tr===turma);
     let entry=idx>=0?{...dBol[idx]}:{id:Date.now()+Math.floor(Math.random()*1000),nm,tr:turma,cl:classe,an,pd:'Anual',tn:'Manhã',notas:{}};
     tr.querySelectorAll('.pt-in').forEach(inp=>{
       const disc=inp.dataset.disc,v=parseFloat(inp.value);
