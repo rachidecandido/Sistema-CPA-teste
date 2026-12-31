@@ -27,8 +27,15 @@ async function fazerLoginAluno(){
   try{
     const snap=await fbDB.collection('alunos').where('mt','==',mt).get();
     if(snap.empty){mostrarErroAl('Matrícula não encontrada.');return}
-    const doc=snap.docs.find(d=>d.data().tipo==='bol'&&d.data().alunoPin===pin);
-    if(!doc){mostrarErroAl('PIN incorrecto.');return}
+    const candidatos=snap.docs.filter(d=>d.data().tipo==='bol'&&d.data().alunoPin===pin);
+    if(!candidatos.length){mostrarErroAl('PIN incorrecto.');return}
+    // Vários anos: usa o registo do ano actual (não encerrado); senão o mais recente
+    candidatos.sort((x,y)=>{
+      const a=x.data(),b=y.data();
+      if(!!a.fechado!==!!b.fechado)return a.fechado?1:-1;
+      return String(b.an||'').localeCompare(String(a.an||''))||((b.updatedAt?.seconds||0)-(a.updatedAt?.seconds||0));
+    });
+    const doc=candidatos[0];
     alunoAtual={id:doc.id,...doc.data()};
     sessionStorage.setItem('cpa_aluno_sessao',JSON.stringify(alunoAtual));
     mostrarPainelAluno();

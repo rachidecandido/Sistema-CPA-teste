@@ -55,7 +55,7 @@ async function syncAlunoToFirebase(entry,tipo){
     marcarSyncUI('ok');
     // se for boletim e o aluno reprovou, cria notificação para o encarregado (se vinculado)
     // Aviso de reprovação: UMA vez por mês por aluno, e some ao fim de 7 dias.
-    if(tipo==='bol'&&entry.apv===false&&(entry.encEmail||entry.mt)){
+    if(tipo==='bol'&&entry.apv===false&&entry.mg>0&&!entry.fechado&&(entry.encEmail||entry.mt)){
       const mesRef=new Date().toISOString().slice(0,7);
       await criarNotificacaoEncarregado(entry.encEmail,entry.nm,`⚠️ ${entry.nm} obteve média ${entry.mg?.toFixed(1)} e está em situação de REPROVADO no período ${entry.pd||''}.`,entry.mt,{idFixo:`reprov_${PA.id}_${entry.id}_${mesRef}`,expiraDias:7});
     }

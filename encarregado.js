@@ -143,19 +143,21 @@ async function carregarAlunos(){
   try{
     const snap=await fbDB.collection('alunos').where('encEmail','==',encEmailAtual).where('tipo','==','bol').get();
     if(snap.empty){el.innerHTML='<div class="empty">Nenhum educando vinculado ainda. Peça ao professor para vincular o seu email no Boletim do aluno.</div>';return}
-    el.innerHTML=snap.docs.map(doc=>{
+    const todos=snap.docs.slice().sort((x,y)=>(!!x.data().fechado-!!y.data().fechado)||String(y.data().an||'').localeCompare(String(x.data().an||'')));
+    const activos=todos.filter(d=>!d.data().fechado);
+    el.innerHTML=todos.map(doc=>{
       const a=doc.data();
       const situ=a.apv?'apv':'rep';
       const lb=a.apv?'APROVADO':'REPROVADO';
-      return `<div class="alunoCard" onclick='abrirDetalheAluno(${JSON.stringify(JSON.stringify(a))},"${doc.id}")'><div class="mg2">${(a.mg||0).toFixed(1)}</div><div class="nm">${a.nm}</div><div class="meta">${[a.tr,a.cl&&a.cl+'ª Classe',a.tn,a.an,a.pd].filter(Boolean).join(' · ')}</div><span class="st ${situ}">${lb}</span></div>`;
+      return `<div class="alunoCard" onclick='abrirDetalheAluno(${JSON.stringify(JSON.stringify(a))},"${doc.id}")'><div class="mg2">${(a.mg||0).toFixed(1)}</div><div class="nm">${a.nm}</div><div class="meta">${[a.tr,a.cl&&a.cl+'ª Classe',a.tn,a.an,a.pd].filter(Boolean).join(' · ')}</div><span class="st ${situ}">${lb}</span>${a.fechado?' <span class="st" style="background:rgba(255,255,255,.08);color:var(--mu)">🔒 Ano encerrado</span>':''}</div>`;
     }).join('');
-    const turmas=[...new Set(snap.docs.map(doc=>doc.data().tr).filter(Boolean))];
-    const nomesAlunos=snap.docs.map(doc=>doc.data().nm);
+    const turmas=[...new Set(activos.map(doc=>doc.data().tr).filter(Boolean))];
+    const nomesAlunos=[...new Set(todos.map(doc=>doc.data().nm))];
     carregarMateriaisEncarregado(turmas);
     carregarHorarioPortal(turmas,'horarioEncList');
     carregarDatasPortal(turmas,'datasEncList');
     carregarPropinasEncarregado(nomesAlunos);
-    carregarAssiduidadeEncarregado(snap.docs.map(doc=>doc.data()));
+    carregarAssiduidadeEncarregado(activos.map(doc=>doc.data()));
   }catch(e){el.innerHTML='<div class="empty">Erro ao carregar dados. Verifique a ligação à internet.</div>';console.error(e);}
 }
 

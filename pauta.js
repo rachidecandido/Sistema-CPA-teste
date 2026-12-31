@@ -10,9 +10,9 @@ let gPautaChart=null;
 function renderPauta(){
   const el=document.getElementById('sec-pauta');
   if(!el)return;
-  const turmas=gTurmasTodas();
+  const turmas=gTurmasTodas(true);
   const turmasOpts=turmas.length
-    ? turmas.map(t=>`<option value="${t.nome}" data-cl="${t.classe||''}">${t.nome}</option>`).join('')
+    ? turmas.map(t=>`<option value="${t.nome}" data-cl="${t.classe||''}">${t.estado==='encerrada'?'🔒 ':''}${t.nome}</option>`).join('')
     : [...new Set(dBol.map(b=>b.tr).filter(Boolean))].map(t=>`<option value="${t}">${t}</option>`).join('');
 
   el.innerHTML=`
@@ -47,7 +47,7 @@ function renderPauta(){
 function pautaAlunos(){
   const turma=document.getElementById('ptTurma')?.value||'';
   if(!turma)return [];
-  return dBol.filter(b=>b.tr===turma).sort((a,b)=>a.nm.localeCompare(b.nm,'pt',{sensitivity:'base'}));
+  return typeof alunosDaTurma==='function'?alunosDaTurma(turma):dBol.filter(b=>b.tr===turma).sort((a,b)=>a.nm.localeCompare(b.nm,'pt',{sensitivity:'base'}));
 }
 
 // Devolve as disciplinas da turma: se o professor definiu uma lista própria em
@@ -80,7 +80,8 @@ function buildPautaTable(){
     const notas=existente?.notas||{};
     const cells=disc.map(d=>{
       const v=notas[d]?.[trim]||'';
-      return `<td><input type="number" class="it pt-in" min="0" max="20" data-aluno="${nm}" data-disc="${d}" value="${v}"></td>`;
+      const bloq=typeof pautaDiscBloqueada==='function'&&pautaDiscBloqueada(turma,d);
+      return `<td><input type="number" class="it pt-in" min="0" max="20" data-aluno="${nm}" data-disc="${d}" value="${v}"${bloq?' disabled style="opacity:.4"':''}></td>`;
     }).join('');
     const media=existente?(existente.mg||0).toFixed(1):'—';
     return `<tr data-nome="${nm}"><td style="text-align:left;font-weight:600">${nm}</td>${cells}<td class="mc">${media}</td></tr>`;
@@ -95,7 +96,7 @@ function exportarPautaExcel(){
   const turma=document.getElementById('ptTurma').value;
   const classe=document.getElementById('ptClasse').value;
   if(!turma){toast('Seleccione uma turma!','error');return}
-  const alunos=dBol.filter(b=>b.tr===turma).sort((a,b)=>a.nm.localeCompare(b.nm,'pt',{sensitivity:'base'}));
+  const alunos=alunosDaTurma(turma);
   if(!alunos.length){toast('Sem alunos guardados nesta turma!','error');return}
   if(typeof XLSX==='undefined'){bibliotecaExcelDisponivel();return}
   const disc=disciplinasDaTurma(turma,classe);
@@ -119,7 +120,7 @@ function pdfListaAlunos(){
   const turma=document.getElementById('ptTurma').value;
   const classe=document.getElementById('ptClasse').value;
   if(!turma){toast('Seleccione uma turma!','error');return}
-  const alunos=dBol.filter(b=>b.tr===turma).sort((a,b)=>a.nm.localeCompare(b.nm,'pt',{sensitivity:'base'}));
+  const alunos=alunosDaTurma(turma);
   if(!alunos.length){toast('Sem alunos guardados nesta turma!','error');return}
   if(!bibliotecaPDFDisponivel())return;
   const {jsPDF}=window.jspdf,doc=new jsPDF(),c=[0,201,167];
@@ -196,6 +197,7 @@ function salvarPauta(){
     let idx=dBol.findIndex(x=>x.nm.trim().toLowerCase()===nm.trim().toLowerCase()&&x.tr===turma);
     let entry=idx>=0?{...dBol[idx]}:{id:Date.now()+Math.floor(Math.random()*1000),nm,tr:turma,cl:classe,an,pd:'Anual',tn:'Manhã',notas:{}};
     tr.querySelectorAll('.pt-in').forEach(inp=>{
+      if(inp.disabled)return; // disciplina de outro professor ou turma encerrada
       const disc=inp.dataset.disc,v=parseFloat(inp.value);
       if(!entry.notas[disc])entry.notas[disc]={};
       if(inp.value!=='')entry.notas[disc][trim]=v;
@@ -226,7 +228,7 @@ function renderAproveitamentoTurma(){
   // mantido por compatibilidade; a versão activa está dentro de renderPauta via ptAprov
 }
 function calcAproveitamento(turma){
-  const alunos=dBol.filter(b=>b.tr===turma).sort((a,b)=>a.nm.localeCompare(b.nm,'pt',{sensitivity:'base'}));
+  const alunos=alunosDaTurma(turma);
   if(!alunos.length)return null;
   const totalApv=alunos.filter(a=>a.apv).length;
   const percGeral=Math.round(totalApv/alunos.length*100);
@@ -301,7 +303,7 @@ function pdfPauta(){
   const classe=document.getElementById('ptClasse').value;
   const trim=document.getElementById('ptTrim').value;
   if(!turma){toast('Seleccione uma turma!','error');return}
-  const alunos=dBol.filter(b=>b.tr===turma).sort((a,b)=>a.nm.localeCompare(b.nm,'pt',{sensitivity:'base'}));
+  const alunos=alunosDaTurma(turma);
   if(!alunos.length){toast('Sem alunos guardados nesta turma!','error');return}
   const disc=disciplinasDaTurma(turma,classe);
   if(!bibliotecaPDFDisponivel())return;
