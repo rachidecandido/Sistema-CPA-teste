@@ -73,9 +73,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 
   <!-- ÁREA LOGADA -->
   <div id="appArea">
-    <div class="topbar"><span class="who" id="quemEsta"></span><button class="sair" style="color:var(--tx);font-size:1.1rem" onclick="document.getElementById('moMenuEnc').classList.add('open')">☰</button></div>
+    <div class="topbar"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="avt" id="avatarTop">👪</span><span class="who" id="quemEsta"></span></div><div class="acoes"><a class="ibtn" id="btnWhats" style="display:none" target="_blank" rel="noopener" title="WhatsApp da escola">💬</a><span class="ibtn" title="Avisos" onclick="document.getElementById('secNotifEnc').scrollIntoView({behavior:'smooth'})">🔔<span class="bdg" id="badgeNotif" style="display:none">0</span></span><span class="ibtn" title="Menu" onclick="document.getElementById('moMenuEnc').classList.add('open')">☰</span></div></div>
     <div class="card" id="avisoPush" style="display:none;border-color:var(--ac)"><div style="font-size:.8rem;margin-bottom:8px">🔔 Receba avisos de notas, propinas e mensagens neste telemóvel.</div><button class="btn" style="margin-bottom:0" onclick="ativarNotificacoesPush(encEmailAtual,'encarregado',toastEnc,fbDB).then(ok=>{if(ok)document.getElementById('avisoPush').style.display='none'})">Activar Notificações</button></div>
-    <div class="card" id="secNotifEnc"><div style="font-weight:700;font-size:.86rem;margin-bottom:9px">⚠️ Notificações</div><div id="notifList"></div></div>
+    <div class="card" id="secNotifEnc"><div style="font-weight:700;font-size:.86rem;margin-bottom:9px">📢 Comunicados e Avisos</div><div id="notifList"></div></div>
     <div class="card" id="secEducandos"><div style="font-weight:700;font-size:.86rem;margin-bottom:9px">🎓 Meus Educandos</div><div id="alunosList"></div></div>
     <div class="card" id="secMateriaisEnc"><div style="font-weight:700;font-size:.86rem;margin-bottom:9px">📚 Materiais de Apoio</div><div id="matEncList"></div></div>
     <div class="card" id="secHorarioEnc"><div style="font-weight:700;font-size:.86rem;margin-bottom:9px">🕒 Horário das Aulas</div><div id="horarioEncList"></div></div>

@@ -74,6 +74,7 @@ fbAuth.onAuthStateChanged(user=>{
     carregarNotificacoes();
     carregarAlunos();
     carregarCabecalhoEscola();
+    prepararBarraPortal();
     pushAutoRegistar(encEmailAtual,'encarregado',toastEnc,fbDB,'avisoPush');
     iniciarMonitorNotificacoes('cpa_vistas_enc_'+encEmailAtual,async()=>(await fbDB.collection('notificacoes').where('encEmail','==',encEmailAtual).limit(50).get()).docs,carregarNotificacoes);
   }else{
@@ -91,6 +92,7 @@ async function carregarNotificacoes(){
     const snap=await fbDB.collection('notificacoes').where('encEmail','==',encEmailAtual).limit(50).get();
     const agora=Date.now();
     const validos=snap.docs.filter(d=>{const x=d.data();if(x.expiraEm&&x.expiraEm<agora){d.ref.delete().catch(()=>{});return false}return true});
+    actualizarBadgeNotif(validos.length);
     if(!validos.length){el.innerHTML='<div class="empty">Sem notificações.</div>';return}
     const docsOrdenados=validos.sort((a,b)=>(b.data().data?.seconds||0)-(a.data().data?.seconds||0)).slice(0,20);
     el.innerHTML=docsOrdenados.map(doc=>{
@@ -149,7 +151,7 @@ async function carregarAlunos(){
       const a=doc.data();
       const situ=a.apv?'apv':'rep';
       const lb=a.apv?'APROVADO':'REPROVADO';
-      return `<div class="alunoCard" onclick='abrirDetalheAluno(${JSON.stringify(JSON.stringify(a))},"${doc.id}")'><div class="mg2">${(a.mg||0).toFixed(1)}</div><div class="nm">${a.nm}</div><div class="meta">${[a.tr,a.cl&&a.cl+'ª Classe',a.tn,a.an,a.pd].filter(Boolean).join(' · ')}</div><span class="st ${situ}">${lb}</span>${a.fechado?' <span class="st" style="background:rgba(255,255,255,.08);color:var(--mu)">🔒 Ano encerrado</span>':''}</div>`;
+      return `<div class="alunoCard" onclick='abrirDetalheAluno(${JSON.stringify(JSON.stringify(a))},"${doc.id}")'><div class="mg2">${(a.mg||0).toFixed(1)}</div><div class="nm">${a.nm}</div><div class="meta">${[a.tr,classeTxt(a.cl),a.tn,a.an,a.pd].filter(Boolean).join(' · ')}</div><span class="st ${situ}">${lb}</span>${a.fechado?' <span class="st" style="background:rgba(255,255,255,.08);color:var(--mu)">🔒 Ano encerrado</span>':''}</div>`;
     }).join('');
     const turmas=[...new Set(activos.map(doc=>doc.data().tr).filter(Boolean))];
     const nomesAlunos=[...new Set(todos.map(doc=>doc.data().nm))];
@@ -209,6 +211,7 @@ async function carregarMateriaisEncarregado(turmas){
 
 function abrirDetalheAluno(alunoJSONStr,docId){
   const a=JSON.parse(alunoJSONStr);
+  window._detalheAluno=a;
   let rows='';
   Object.entries(a.notas||{}).forEach(([disc,n])=>{
     if(!n.t1&&!n.t2&&!n.t3)return;
@@ -216,12 +219,13 @@ function abrirDetalheAluno(alunoJSONStr,docId){
   });
   document.getElementById('moDetalheBody').innerHTML=`
     <div style="font-weight:800;font-size:1rem;margin-bottom:4px">${a.nm}</div>
-    <div style="font-size:.72rem;color:var(--mu);margin-bottom:12px">${[a.tr,a.cl&&a.cl+'ª Classe',a.tn,a.an,a.pd].filter(Boolean).join(' · ')}</div>
+    <div style="font-size:.72rem;color:var(--mu);margin-bottom:12px">${[a.tr,classeTxt(a.cl),a.tn,a.an,a.pd].filter(Boolean).join(' · ')}</div>
     <div style="background:var(--c2);border-radius:10px;padding:10px;margin-bottom:12px;text-align:center">
       <div style="font-size:1.6rem;font-weight:800;color:${a.apv?'var(--ok)':'var(--dg)'}">${a.apv?'✅ APROVADO':'❌ REPROVADO'}</div>
       <div style="font-size:.78rem;color:var(--mu);margin-top:2px">Média Global: ${(a.mg||0).toFixed(2)}</div>
     </div>
     ${rows?`<table style="width:100%;border-collapse:collapse;margin-bottom:14px"><thead><tr><th style="text-align:left;font-size:.66rem;color:var(--mu);padding:5px 4px">Disciplina</th><th style="font-size:.66rem;color:var(--mu)">1ºT</th><th style="font-size:.66rem;color:var(--mu)">2ºT</th><th style="font-size:.66rem;color:var(--mu)">3ºT</th><th style="font-size:.66rem;color:var(--mu)">Média</th></tr></thead><tbody>${rows}</tbody></table>`:''}
+    <div class="docBtns"><button class="btn sec" onclick="gerarBoletimPDF(window._detalheAluno)">📄 Boletim (PDF)</button><button class="btn sec" onclick="gerarExtratoPDF(window._detalheAluno)">🧾 Extrato Financeiro</button></div>
     <button class="btn" onclick="abrirChatComProfessor(${a.id},'${(a.professorNome||'Professor').replace(/'/g,"\\'")}','${a.nm.replace(/'/g,"\\'")}','${a.professorId||''}')">💬 Falar com o Professor</button>
     <button class="btn sec" onclick="closeModalEnc('moDetalhe')">Fechar</button>
   `;

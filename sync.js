@@ -44,13 +44,22 @@ async function syncAlunoToFirebase(entry,tipo){
         return;
       }
     }
-    await ref.set({
+    const dados={
       ...entry,
       tipo,
       professorId:PA.id,
       professorNome:PA.nome,
       updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-    },{merge:true});
+    };
+    // disciplinas eliminadas localmente têm de ser apagadas também na nuvem
+    // (senão o "merge" trá-las-ia de volta)
+    if(existente.exists&&entry.notas){
+      const remotas=existente.data().notas||{};
+      const n={...entry.notas};
+      Object.keys(remotas).forEach(k=>{if(!(k in entry.notas))n[k]=firebase.firestore.FieldValue.delete();});
+      dados.notas=n;
+    }
+    await ref.set(dados,{merge:true});
     entry._syncedAt=Date.now();
     marcarSyncUI('ok');
     // se for boletim e o aluno reprovou, cria notificação para o encarregado (se vinculado)

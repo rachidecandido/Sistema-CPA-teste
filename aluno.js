@@ -59,6 +59,9 @@ function mostrarPainelAluno(){
   document.getElementById('appArea').style.display='block';
   document.getElementById('quemEsta').textContent='🎓 '+alunoAtual.nm;
   renderNotasAluno();
+  renderBoasVindasAluno();
+  prepararBarraPortal();
+  document.getElementById('avatarTop').textContent=iniciaisNome(alunoAtual.nm);
   carregarMateriaisAluno();
   carregarNotificacoesAluno();
   carregarPropinasAluno();
@@ -81,6 +84,7 @@ async function carregarNotificacoesAluno(){
     const snap=await fbDB.collection('notificacoes').where('alunoMt','==',alunoAtual.mt).limit(50).get();
     const agora=Date.now();
     const validos=snap.docs.filter(d=>{const x=d.data();if(x.expiraEm&&x.expiraEm<agora){d.ref.delete().catch(()=>{});return false}return true});
+    actualizarBadgeNotif(validos.length);
     if(!validos.length){el.innerHTML='<div class="empty">Sem notificações.</div>';return}
     const docsOrdenados=validos.sort((a,b)=>(b.data().data?.seconds||0)-(a.data().data?.seconds||0)).slice(0,20);
     el.innerHTML=docsOrdenados.map(doc=>{
@@ -150,7 +154,7 @@ function renderNotasAluno(){
       <div style="font-size:.72rem;color:var(--mu)">Média Global</div>
       <span class="st ${b.apv?'apv':'rep'}">${b.apv?'✅ APROVADO':'❌ REPROVADO'}</span>
     </div>
-    <div style="font-size:.72rem;color:var(--mu);margin-bottom:9px">${[b.tr,b.cl&&b.cl+'ª Classe',b.tn,b.an,b.pd].filter(Boolean).join(' · ')}</div>
+    <div style="font-size:.72rem;color:var(--mu);margin-bottom:9px">${[b.tr,classeTxt(b.cl),b.tn,b.an,b.pd].filter(Boolean).join(' · ')}</div>
     ${rows?`<table><thead><tr><th>Disciplina</th><th>1ºT</th><th>2ºT</th><th>3ºT</th><th>Média</th></tr></thead><tbody>${rows}</tbody></table>`:'<div class="empty">Sem notas lançadas ainda.</div>'}
   `;
 }
@@ -255,4 +259,21 @@ async function carregarCabecalhoEscola(){
     const ic=document.querySelector('.hdr .ic');
     if(ic&&e.logo)ic.innerHTML=`<img src="${e.logo}" style="width:100%;height:100%;object-fit:cover;border-radius:16px">`;
   }catch(err){console.error(err);}
+}
+
+// Cartão de boas-vindas (ano, classe, turma, matrícula) + resumo + documentos
+function renderBoasVindasAluno(){
+  const b=alunoAtual,el=document.getElementById('heroAluno');
+  if(!el)return;
+  const nDisc=Object.values(b.notas||{}).filter(n=>n.t1||n.t2||n.t3).length;
+  el.innerHTML=`<div class="hero"><div class="ha">${htmlEsc(iniciaisNome(b.nm))}</div>
+    <h2>Bem-vindo(a), ${htmlEsc(b.nm)}!</h2><div class="sub">Acompanhe o seu progresso académico</div>
+    <div class="lin"><span>Ano lectivo</span><b>${htmlEsc(b.an||'—')}</b></div>
+    <div class="lin"><span>Classe</span><b>${htmlEsc(b.cl||'—')}</b></div>
+    <div class="lin"><span>Turma</span><b>${htmlEsc(b.tr||'—')}</b></div>
+    <div class="lin"><span>Matrícula</span><b>${htmlEsc(b.mt||'—')}</b></div>
+    ${b.fechado?'<div class="lin"><span>Estado</span><b>🔒 Ano encerrado</b></div>':''}</div>
+    <div class="stats"><div class="stat"><div class="n">${nDisc}</div><div class="l">Disciplinas com notas</div></div>
+    <div class="stat" style="border-left-color:${b.apv?'var(--ok)':'var(--dg)'}"><div class="n" style="color:${b.apv?'var(--ok)':'var(--dg)'}">${(b.mg||0).toFixed(1)}</div><div class="l">Média Global</div></div></div>
+    <div class="docBtns"><button class="btn" onclick="gerarBoletimPDF(alunoAtual)">📄 Boletim (PDF)</button><button class="btn sec" onclick="gerarExtratoPDF(alunoAtual)">🧾 Extrato Financeiro</button></div>`;
 }

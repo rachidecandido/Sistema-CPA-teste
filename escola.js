@@ -41,6 +41,15 @@ function renderEscola(){
       <div><div class="fl">NUIT</div><input class="fi" id="escNuit" type="text" placeholder="Opcional" value="${e.nuit||''}"></div>
       <div><div class="fl">Contacto</div><input class="fi" id="escContacto" type="text" placeholder="Telefone/Email" value="${e.contacto||''}"></div>
     </div>
+    <div class="fl" style="margin-top:8px">💵 Propinas (usado no Extrato Financeiro do aluno)</div>
+    <div class="fr">
+      <div><div class="fl">Propina mensal (MT)</div><input class="fi" id="escProp" type="number" min="0" placeholder="Ex: 4148" value="${e.propina||''}"></div>
+      <div><div class="fl">Dia de vencimento</div><input class="fi" id="escVenc" type="number" min="1" max="28" placeholder="5" value="${e.vencDia||5}"></div>
+    </div>
+    <div class="fr">
+      <div><div class="fl">Multa por atraso (%)</div><input class="fi" id="escMulta" type="number" min="0" max="100" placeholder="20" value="${e.multaPerc!==undefined?e.multaPerc:20}"></div>
+      <div><div class="fl">Meses lectivos (de – até)</div><div style="display:flex;gap:6px"><input class="fi" id="escMesIni" type="number" min="1" max="12" value="${e.mesIni||2}"><input class="fi" id="escMesFim" type="number" min="1" max="12" value="${e.mesFim||11}"></div></div>
+    </div>
     <button class="btn bc" style="width:100%;margin-top:6px" onclick="salvarEscola()">💾 Guardar Dados da Escola</button>
   </div>
 
@@ -100,6 +109,11 @@ function salvarEscola(){
     morada:document.getElementById('escMorada').value.trim(),
     nuit:document.getElementById('escNuit').value.trim(),
     contacto:document.getElementById('escContacto').value.trim(),
+    propina:parseFloat(document.getElementById('escProp').value)||0,
+    vencDia:parseInt(document.getElementById('escVenc').value)||5,
+    multaPerc:isNaN(parseFloat(document.getElementById('escMulta').value))?20:parseFloat(document.getElementById('escMulta').value),
+    mesIni:parseInt(document.getElementById('escMesIni').value)||2,
+    mesFim:parseInt(document.getElementById('escMesFim').value)||11,
     logo:window._escLogoTmp||prev.logo||null
   };
   sEscola(e);
